@@ -37,3 +37,40 @@ Prompt: For a GATE MSQ question, I saw in the other thread with you, that for th
 30Oct2026
 Prompt+Response -> 15067
 Reason: Chain-of-Thought (CoT) reasoning maximises chance of desired response because it has to work through it all. **Minimised schema** was lacking the CoT reasoning immanent in **detailed schema** but it was able to provide desired, satisfactory response obtained just after consulting with the **detailed schema** because of Context Priming concept (the previous answers, logic were stored in the conversation history and hence were available to the **minimised schema**, giving the illusion that it was warmed up for the correct answer provision). **We must use a reasoning-first approach in order to get desired responses not a conclusion-first approach**. Hence the proposed middle ground (neither token heavy nor casual) schema by gemini-3-flash-preview is that of a **reasoning-first schema**.
+
+11Nov2026
+Frontend created, started by Google AI Studio (gemini-3-flash-preview)
+Incremental functionality additions: latex form math expressions, mode selection shown while answering in user-friendly manner, 3 types of schema (detailed, concise, reliability) infused into the code and structured cards being outputted depending upon mode, conversational memory added (so that "reanswer it", "is reverse bias diode useful? (as next question to expression for current through diode)" can be reliably answered). Finally as I was about to record v2, API limit got hit for the day!
+
+
+
+
+
+
+
+
+**Problems:**
+
+1. Content: \[404 Not Found] models/gemini-1.5-flash is not found for API version v1beta, or is not supported for generateContent. Call ModelService.ListModels to see the list of available models and their supported methods.
+
+&#x20;   at handleResponseNotOk (D:\\GATE EC Evaluation System\\node\_modules\\@google\\generative-ai\\dist\\index.js:434:11)
+
+&#x20;   at process.processTicksAndRejections (node:internal/process/task\_queues:95:5)
+
+&#x20;   at async makeRequest (D:\\GATE EC Evaluation System\\node\_modules\\@google\\generative-ai\\dist\\index.js:403:9)
+
+&#x20;   at async generateContent (D:\\GATE EC Evaluation System\\node\_modules\\@google\\generative-ai\\dist\\index.js:867:22)
+
+&#x20;   at async D:\\GATE EC Evaluation System\\server.js:34:24 {
+
+&#x20; status: 404,
+
+&#x20; statusText: 'Not Found',
+
+&#x20; errorDetails: undefined
+
+}
+Error: Could not connect to the solver backend. Make sure 'node server.js' is running. (fixed by Antigravity IDE)
+
+2. 1.it is answering well. but even if i click concise/detailed, it is stating (Analyzing circuit/question with Reliability Schema...), it should be according to my mode selection, ofcourse by default its reliability schema but this technical term is of no use to users but only to us. any mode selected term is technical and should be represented in a user friendly way as well as should portray the technicality accordingly \& simply 2. also when i uploaded the question pdf, it said: Please provide the text, diagram, or options for the question from Schema\_minimised-EC-2026.pdf, as the content of the attached file was not included in your message. Once provided, I will immediately solve it for you!(although i uploaded only the pdf not any prompt) (fixed by Antigravity IDE)
+
