@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GATE EC Solver AI Agent</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- KaTeX for Beautiful LaTeX Math Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        .chat-gradient {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        /* Markdown styling inside AI response bubbles */
+        .markdown-body p { margin-bottom: 0.6rem; }
+        .markdown-body p:last-child { margin-bottom: 0; }
+        .markdown-body ul, .markdown-body ol { margin-left: 1.25rem; margin-bottom: 0.6rem; }
+        .markdown-body ul { list-style-type: disc; }
+        .markdown-body ol { list-style-type: decimal; }
+        .markdown-body code { background: #f3f4f6; padding: 0.15rem 0.35rem; border-radius: 0.25rem; font-family: monospace; font-size: 0.9em; }
+        .markdown-body pre { background: #1f2937; color: #f9fafb; padding: 0.75rem; border-radius: 0.5rem; overflow-x: auto; margin-bottom: 0.6rem; }
+        .markdown-body pre code { background: transparent; color: inherit; padding: 0; }
+        .markdown-body table { width: 100%; border-collapse: collapse; margin-bottom: 0.6rem; font-size: 0.9em; }
+        .markdown-body th, .markdown-body td { border: 1px solid #e5e7eb; padding: 0.45rem 0.65rem; text-align: left; }
+        .markdown-body th { background: #f8fafc; font-weight: 600; color: #1e293b; }
+
+        /* KaTeX tweaks for display mode math */
+        .katex-display { margin: 0.6rem 0; overflow-x: auto; overflow-y: hidden; padding: 0.2rem 0; }
+
+        /* Print & PDF Export styles */
+        @media print {
+            body { background: white !important; font-size: 11pt; color: black !important; }
+            header, footer, #active-doc-bar, button, .no-print { display: none !important; }
+            main { overflow: visible !important; height: auto !important; padding: 0 !important; }
+            .max-w-\[85\%\], .max-w-\[92\%\] { max-width: 100% !important; width: 100% !important; }
+            .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; }
+            .gate-schema-card, .gate-scorecard { break-inside: avoid; border: 1px solid #cbd5e1 !important; margin-bottom: 1.5rem; }
+        }
+    </style>
+</head>
+
+<body class="chat-gradient h-screen flex flex-col font-sans">
+
+    <!-- Header -->
+    <header class="p-4 shadow-md glass flex justify-between items-center border-b border-blue-200">
+        <div class="flex items-center gap-2">
+            <div class="bg-blue-600 text-white p-2.5 rounded-xl shadow-md">
+                <i class="fas fa-microchip text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg md:text-xl font-bold text-gray-800 leading-tight">GATE EC <span class="text-blue-600">Solver Agent</span></h1>
+                <p class="text-[11px] text-gray-500">Step-by-Step Verified Derivations • KaTeX Math • Active Document Memory</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="window.print()" title="Print or Export PDF Report"
+                class="text-xs bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5 font-medium">
+                <i class="fas fa-print text-gray-500"></i>
+                <span class="hidden sm:inline">Print / PDF</span>
+            </button>
+            <button onclick="clearChat()" title="Reset session and start a new conversation"
+                class="text-xs bg-white border border-gray-200 hover:bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1.5 font-medium">
+                <i class="fas fa-rotate-right text-gray-500"></i>
+                <span>New Chat</span>
+            </button>
+            <div class="hidden sm:inline-block text-[11px] font-semibold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full uppercase tracking-wider">
+                <i class="fas fa-circle text-[8px] mr-1 text-emerald-500"></i>Online
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Chat Area -->
+    <main id="chat-window" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
+        <!-- AI Welcome Message -->
+        <div class="flex justify-start">
+            <div class="max-w-[85%] md:max-w-[75%] p-5 rounded-2xl bg-white shadow-sm border border-gray-100 text-gray-700">
+                <div class="font-semibold text-blue-700 mb-1.5 flex items-center gap-2 text-base">
+                    <i class="fas fa-graduation-cap"></i> GATE EC Exam Solver & Evaluator
+                </div>
+                <p class="text-sm leading-relaxed mb-3">
+                    Upload your GATE question sheet (PDF), circuit diagram, or type your question below.
+                </p>
+                <div class="text-xs bg-blue-50 border border-blue-100 rounded-xl p-3 text-blue-900 space-y-1.5">
+                    <div><i class="fas fa-file-pdf text-red-500 mr-1.5"></i> <strong>Multi-Page PDF & Image Support:</strong> Attached question sheets remain active in session memory for all follow-up questions.</div>
+                    <div><i class="fas fa-list-check text-purple-600 mr-1.5"></i> <strong>Question Types:</strong> Specialized solvers for MCQ (Single Choice), MSQ (Multiple Select), and NAT (Numerical).</div>
+                    <div><i class="fas fa-square-root-variable text-blue-600 mr-1.5"></i> <strong>Math Rendering:</strong> Formulas render cleanly using KaTeX ($f_c = \frac{1}{2\pi\sqrt{LC}}$).</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Controls Area -->
+    <footer class="p-3 md:p-4 glass border-t border-blue-100">
+        <!-- Mode Option Buttons -->
+        <div class="flex flex-wrap gap-2 mb-3 justify-center text-xs md:text-sm">
+            <button id="btn-concise" onclick="setMode('concise')"
+                class="mode-btn px-3.5 py-1.5 rounded-full border transition font-medium shadow-sm bg-white text-blue-700 border-blue-200 hover:bg-blue-50">
+                Concise Answer
+            </button>
+            <button id="btn-detailed" onclick="setMode('detailed')"
+                class="mode-btn px-3.5 py-1.5 rounded-full border transition font-medium shadow-sm bg-blue-600 text-white border-blue-600">
+                Detailed Analysis
+            </button>
+            <button id="btn-options" onclick="setMode('options')"
+                class="mode-btn px-3.5 py-1.5 rounded-full border transition font-medium shadow-sm bg-white text-blue-700 border-blue-200 hover:bg-blue-50">
+                Only Option(s)
+            </button>
+            <button id="btn-exhaustive" disabled title="Coming soon in next update"
+                class="px-3.5 py-1.5 rounded-full border border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed text-xs md:text-sm font-medium shadow-2xs opacity-60">
+                Exhaustive Analysis <span class="text-[9px] bg-gray-200 text-gray-500 px-1.5 py-0.5 rounded-full ml-1 font-normal">Soon</span>
+            </button>
+            <button id="btn-score" disabled title="Coming soon in next update"
+                class="px-3.5 py-1.5 rounded-full border border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed text-xs md:text-sm font-medium shadow-2xs opacity-60">
+                Score/Rank Paper <span class="text-[9px] bg-gray-200 text-gray-500 px-1.5 py-0.5 rounded-full ml-1 font-normal">Soon</span>
+            </button>
+        </div>
+
+        <!-- Persistent Active Document Bar (Visible whenever a document is attached to the session) -->
+        <div id="active-doc-bar" class="max-w-4xl mx-auto mb-2 hidden">
+            <div class="flex items-center justify-between bg-blue-50 border border-blue-200 text-blue-900 text-xs px-3.5 py-2 rounded-xl shadow-sm">
+                <div class="flex items-center gap-2.5 truncate">
+                    <span class="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">Active Document</span>
+                    <i id="active-doc-icon" class="fas fa-file-pdf text-red-500 text-sm"></i>
+                    <span id="active-doc-name" class="font-medium truncate max-w-xs md:max-w-md">question.pdf</span>
+                    <span id="active-doc-size" class="text-gray-500 text-[10px]">(0 KB)</span>
+                </div>
+                <button onclick="clearActiveDocument()" title="Detach document from session" class="text-gray-400 hover:text-red-500 p-1 transition flex items-center gap-1 text-[11px] font-medium">
+                    <i class="fas fa-times"></i> <span>Remove</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Input Field & Actions -->
+        <div class="max-w-4xl mx-auto relative flex items-center gap-2">
+            <!-- File Upload Button -->
+            <label id="upload-label" title="Attach GATE circuit diagram, waveform, or question PDF"
+                class="cursor-pointer bg-gray-100 hover:bg-gray-200 p-3.5 rounded-xl transition text-gray-600 flex items-center justify-center shadow-sm">
+                <i id="upload-icon" class="fas fa-paperclip text-lg"></i>
+                <input type="file" class="hidden" accept=".pdf,image/*" id="file-input">
+            </label>
+
+            <input type="text" id="user-input"
+                placeholder="Type your question, follow-up, or click paperclip to attach question PDF/diagram..."
+                class="flex-1 p-3.5 md:p-4 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-inner text-sm md:text-base">
+
+            <button id="send-btn" title="Send (Enter)"
+                class="bg-blue-600 hover:bg-blue-700 text-white p-3.5 md:p-4 rounded-xl transition shadow-lg flex items-center justify-center">
+                <i class="fas fa-paper-plane text-lg"></i>
+            </button>
+        </div>
+        <p class="text-[10px] text-center mt-2 text-gray-400">Powered by Gemini Multimodal • GATE EC Verified Solver Engine</p>
+    </footer>
+
+    <script>
+        const chatWindow = document.getElementById('chat-window');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const fileInput = document.getElementById('file-input');
+        const uploadIcon = document.getElementById('upload-icon');
+        const activeDocBar = document.getElementById('active-doc-bar');
+        const activeDocName = document.getElementById('active-doc-name');
+        const activeDocSize = document.getElementById('active-doc-size');
+        const activeDocIcon = document.getElementById('active-doc-icon');
+
+        let currentMode = 'detailed'; // Default mode
+        let conversationHistory = []; // Multi-turn chat memory
+        let activeSessionFile = null;  // Persistent document for current session: { name, mimeType, data (base64), previewUrl }
+        let isReadingFile = false;
+
+        // Configure marked.js
+        if (typeof marked !== 'undefined') {
+            marked.setOptions({
+                breaks: true,
+                gfm: true
+            });
+        }
+
+        // 1. User-friendly loading message by mode
+        function getLoadingText(mode, hasFile) {
+            const target = hasFile ? "attached document / circuit diagram" : "question";
+            switch (mode) {
+                case 'concise':
+                    return `Computing key formulas and preparing concise answer for ${target}...`;
+                case 'options':
+                    return `Evaluating options and verifying official answer key for ${target}...`;
+                case 'exhaustive':
+                    return `Performing deep analysis, derivations & trap checks for ${target}...`;
+                case 'score':
+                    return `Evaluating paper against official GATE marking rules (+1/-0.33, +2/-0.66)...`;
+                case 'detailed':
+                default:
+                    return `Deriving step-by-step verified solution for ${target}...`;
+            }
+        }
+
+        // 2. Mode Switcher (Active Modes: concise, detailed, options)
+        function setMode(mode) {
+            if (mode !== 'concise' && mode !== 'detailed' && mode !== 'options') {
+                return;
+            }
+            currentMode = mode;
+
+            const modes = ['concise', 'detailed', 'options'];
+            modes.forEach(m => {
+                const btn = document.getElementById(`btn-${m}`);
+                if (!btn) return;
+                if (m === mode) {
+                    btn.className = "mode-btn px-3.5 py-1.5 rounded-full border transition font-medium shadow-sm bg-blue-600 text-white border-blue-600";
+                } else {
+                    btn.className = "mode-btn px-3.5 py-1.5 rounded-full border transition font-medium shadow-sm bg-white text-blue-700 border-blue-200 hover:bg-blue-50";
+                }
+            });
+
+            const modeLabels = {
+                concise: "Concise Answer (key formula & direct answer)",
+                detailed: "Detailed Analysis (step-by-step derivations & proofs)",
+                options: "Only Option(s) (direct answer keys only)"
+            };
+
+            addMessage(`Mode switched to <strong>${modeLabels[mode]}</strong>.`, 'system');
+        }
+
+        // 3. Clear / Reset Chat Session
+        function clearChat() {
+            conversationHistory = [];
+            clearActiveDocument();
+            userInput.value = '';
+
+            chatWindow.innerHTML = `
+                <div class="flex justify-start">
+                    <div class="max-w-[85%] md:max-w-[75%] p-5 rounded-2xl bg-white shadow-sm border border-gray-100 text-gray-700">
+                        <div class="font-semibold text-blue-700 mb-1 flex items-center gap-1.5">
+                            <i class="fas fa-graduation-cap"></i> New Session Started
+                        </div>
+                        <p class="text-sm">
+                            Conversation history has been cleared. Attach a new GATE question paper or type your question below.
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 4. File Input & Drag-and-Drop Handling
+        function processUploadedFile(file) {
+            if (!file) return;
+
+            const fileName = file.name;
+            const lowerName = fileName.toLowerCase();
+            const isPdf = lowerName.endsWith('.pdf') || (file.type && file.type.includes('pdf'));
+            const isImage = file.type.startsWith('image/') || lowerName.endsWith('.png') || lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg') || lowerName.endsWith('.webp');
+
+            const mimeType = isPdf ? 'application/pdf' : (file.type || (isImage ? 'image/png' : 'application/pdf'));
+
+            isReadingFile = true;
+            uploadIcon.className = "fas fa-circle-notch fa-spin text-blue-600 text-lg";
+            sendBtn.disabled = true;
+
+            const reader = new FileReader();
+
+            reader.onload = () => {
+                isReadingFile = false;
+                uploadIcon.className = "fas fa-paperclip text-lg";
+                sendBtn.disabled = false;
+
+                const base64Data = reader.result.split(',')[1];
+                activeSessionFile = {
+                    name: fileName,
+                    mimeType: mimeType,
+                    data: base64Data,
+                    previewUrl: isImage ? reader.result : null
+                };
+
+                // Show active document bar
+                activeDocName.textContent = fileName;
+                const sizeKb = (file.size / 1024).toFixed(1);
+                activeDocSize.textContent = sizeKb > 1024
+                    ? `(${(sizeKb / 1024).toFixed(2)} MB)`
+                    : `(${sizeKb} KB)`;
+
+                if (isPdf) {
+                    activeDocIcon.className = "fas fa-file-pdf text-red-500 text-sm";
+                } else {
+                    activeDocIcon.className = "fas fa-file-image text-emerald-500 text-sm";
+                }
+
+                activeDocBar.classList.remove('hidden');
+                addMessage(`Attached <strong>${escapeHtml(fileName)}</strong> to session. Press Enter or click Send to solve directly from this document.`, 'system');
+            };
+
+            reader.onerror = () => {
+                isReadingFile = false;
+                uploadIcon.className = "fas fa-paperclip text-lg";
+                sendBtn.disabled = false;
+                alert("Could not read file. Please try again.");
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                processUploadedFile(e.target.files[0]);
+            }
+        });
+
+        // Window-level Drag and Drop support
+        window.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                processUploadedFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        function clearActiveDocument() {
+            activeSessionFile = null;
+            fileInput.value = '';
+            activeDocBar.classList.add('hidden');
+        }
+
+        // 5. Render Math via KaTeX
+        function triggerKaTeX(element) {
+            if (window.renderMathInElement) {
+                renderMathInElement(element, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false },
+                        { left: '\\(', right: '\\)', display: false },
+                        { left: '\\[', right: '\\]', display: true }
+                    ],
+                    throwOnError: false
+                });
+            } else {
+                setTimeout(() => {
+                    if (window.renderMathInElement) {
+                        renderMathInElement(element, {
+                            delimiters: [
+                                { left: '$$', right: '$$', display: true },
+                                { left: '$', right: '$', display: false },
+                                { left: '\\(', right: '\\)', display: false },
+                                { left: '\\[', right: '\\]', display: true }
+                            ],
+                            throwOnError: false
+                        });
+                    }
+                }, 400);
+            }
+        }
+
+        // 6. Render Structured Reliability Schema Card (Supports Detailed & Concise Schemas)
+        function renderReliabilityCard(schema) {
+            const type = (schema.question_type || 'MCQ').toUpperCase();
+            let typeBadgeClass = "bg-blue-100 text-blue-800 border-blue-300";
+            if (type.includes('MSQ')) typeBadgeClass = "bg-purple-100 text-purple-800 border-purple-300";
+            if (type.includes('NAT')) typeBadgeClass = "bg-amber-100 text-amber-800 border-amber-300";
+
+            // Subject & Topic Badge
+            const subject = schema.subject || '';
+            const topic = schema.topic_primary || '';
+            const confidencePct = schema.confidence !== undefined ? Math.round(schema.confidence * 100) : null;
+
+            // Given information
+            let givenHtml = "";
+            if (Array.isArray(schema.given_information) && schema.given_information.length > 0) {
+                givenHtml = `<ul class="list-disc pl-4 space-y-1">${schema.given_information.map(item => `<li>${marked.parseInline(item)}</li>`).join('')}</ul>`;
+            } else if (schema.given_information) {
+                givenHtml = marked.parse(schema.given_information);
+            } else if (schema.given_data_extraction) {
+                givenHtml = marked.parse(schema.given_data_extraction);
+            }
+
+            // Solution Steps (Detailed Schema)
+            let stepsHtml = "";
+            if (Array.isArray(schema.solution_steps) && schema.solution_steps.length > 0) {
+                stepsHtml = `
+                    <div class="mb-3.5">
+                        <div class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
+                            <i class="fas fa-list-ol text-blue-600"></i> Step-by-Step Solution
+                        </div>
+                        <div class="space-y-2">
+                            ${schema.solution_steps.map((step, idx) => `
+                                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-xs flex gap-2.5">
+                                    <span class="bg-blue-600 text-white font-bold rounded-full w-5 h-5 flex items-center justify-center text-[10px] shrink-0 mt-0.5">${idx + 1}</span>
+                                    <div class="text-slate-800 leading-relaxed">${marked.parseInline(step)}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (schema.numerical_derivation) {
+                stepsHtml = `
+                    <div class="mb-3.5">
+                        <div class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
+                            <i class="fas fa-calculator text-blue-600"></i> Derivation & Calculations
+                        </div>
+                        <div class="bg-white border border-gray-200 rounded-xl p-3 text-xs text-gray-800 leading-relaxed">
+                            ${marked.parse(schema.numerical_derivation)}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Why Other Options Are Wrong (Detailed Schema)
+            let wrongOptionsHtml = "";
+            if (Array.isArray(schema.why_other_options_are_wrong) && schema.why_other_options_are_wrong.length > 0) {
+                wrongOptionsHtml = `
+                    <div class="mb-3.5">
+                        <div class="text-xs font-bold text-rose-700 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                            <i class="fas fa-circle-xmark text-rose-600"></i> Why Non-Selected Options Are Incorrect
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            ${schema.why_other_options_are_wrong.map(item => `
+                                <div class="p-2.5 rounded-xl border border-rose-200 bg-rose-50/50 text-xs">
+                                    <span class="font-bold text-rose-800">Option (${escapeHtml(item.option)}):</span>
+                                    <span class="text-gray-700 ml-1">${marked.parseInline(item.reason)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } else if (Array.isArray(schema.option_evaluation) && schema.option_evaluation.length > 0) {
+                wrongOptionsHtml = `
+                    <div class="mb-4">
+                        <div class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+                            <i class="fas fa-list-check text-purple-600"></i> Option-by-Option Evaluation
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            ${schema.option_evaluation.map(opt => {
+                                const isCorrect = (opt.status || '').toLowerCase() === 'correct';
+                                const borderClass = isCorrect ? "border-emerald-300 bg-emerald-50/60" : "border-rose-300 bg-rose-50/60";
+                                const badge = isCorrect
+                                    ? `<span class="bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded text-[10px]">Correct</span>`
+                                    : `<span class="bg-rose-600 text-white font-bold px-1.5 py-0.5 rounded text-[10px]">Incorrect</span>`;
+                                return `
+                                    <div class="p-2.5 rounded-xl border ${borderClass} text-xs">
+                                        <div class="flex items-center justify-between mb-1">
+                                            <span class="font-bold text-gray-800">Option (${escapeHtml(opt.option)})</span>
+                                            ${badge}
+                                        </div>
+                                        <div class="text-gray-700 leading-relaxed">${marked.parseInline(opt.reasoning || '')}</div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Common Mistakes (Detailed Schema)
+            let mistakesHtml = "";
+            if (Array.isArray(schema.common_mistakes) && schema.common_mistakes.length > 0) {
+                mistakesHtml = `
+                    <div class="mb-3.5 bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs">
+                        <div class="font-bold text-amber-900 uppercase tracking-wide mb-1 flex items-center gap-1.5">
+                            <i class="fas fa-triangle-exclamation text-amber-600"></i> Common GATE Aspirant Pitfalls
+                        </div>
+                        <ul class="list-disc pl-4 space-y-1 text-amber-950">
+                            ${schema.common_mistakes.map(m => `<li>${marked.parseInline(m)}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            // 6-Point Verification Checklist (Present in Both Detailed & Concise)
+            let verificationHtml = "";
+            if (schema.verification) {
+                const v = schema.verification;
+                const checkItem = (label, status) => {
+                    if (!status || status === 'not_applicable') return '';
+                    const isPassed = status === 'passed';
+                    return `
+                        <span class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border ${isPassed ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}">
+                            <i class="fas ${isPassed ? 'fa-check-circle text-emerald-500' : 'fa-times-circle text-rose-500'}"></i>
+                            ${label}
+                        </span>
+                    `;
+                };
+
+                const badges = [
+                    checkItem("Unit Check", v.unit_check),
+                    checkItem("Option Match", v.option_match),
+                    checkItem("Plausibility", v.numerical_plausibility_check),
+                    checkItem("Diagram Check", v.diagram_interpretation_check),
+                    v.methods_agree ? `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border bg-blue-50 text-blue-700 border-blue-200"><i class="fas fa-handshake text-blue-500"></i> Methods Agree</span>` : ''
+                ].filter(Boolean).join('');
+
+                if (badges) {
+                    verificationHtml = `
+                        <div class="mb-3.5 pt-2 border-t border-gray-100">
+                            <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+                                <i class="fas fa-shield-halved text-emerald-600 mr-1"></i> Verification Checks
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${badges}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            // Final Answer Banner
+            let finalSelected = schema.selected_option || (Array.isArray(schema.selected_options) ? schema.selected_options.join(', ') : null);
+            if (!finalSelected && schema.final_answer) {
+                finalSelected = Array.isArray(schema.final_answer.selected_options) ? schema.final_answer.selected_options.join(', ') : null;
+            }
+
+            const numAns = schema.numerical_answer !== undefined && schema.numerical_answer !== null ? schema.numerical_answer : (schema.final_answer?.numerical_value ?? null);
+            const numRange = Array.isArray(schema.numerical_answer_range) && schema.numerical_answer_range.length === 2 ? `(Accepted: [${schema.numerical_answer_range.join(' to ')}])` : '';
+            const unit = schema.unit || schema.final_answer?.unit || '';
+            const answerText = schema.answer_text ? marked.parseInline(schema.answer_text) : '';
+
+            const finalBannerHtml = `
+                <div class="bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 text-white p-4 rounded-xl shadow-md flex flex-wrap items-center justify-between gap-3 mt-4">
+                    <div>
+                        <div class="text-[10px] uppercase tracking-wider text-blue-200 font-semibold">Official Answer Declaration</div>
+                        <div class="text-base md:text-lg font-bold flex flex-wrap items-center gap-2 mt-0.5">
+                            ${finalSelected ? `<span class="bg-white/20 px-2.5 py-0.5 rounded-lg border border-white/30">Option (${finalSelected})</span>` : ''}
+                            ${numAns !== null ? `<span class="bg-white/20 px-2.5 py-0.5 rounded-lg border border-white/30">${numAns} ${unit}</span>` : ''}
+                            ${numRange ? `<span class="text-xs text-blue-200 font-normal">${numRange}</span>` : ''}
+                        </div>
+                        ${answerText ? `<div class="text-xs text-blue-100 mt-1">${answerText}</div>` : ''}
+                    </div>
+                    <div class="text-xs text-right text-blue-200 font-medium">
+                        <div>Status: <span class="text-emerald-300 font-bold capitalize">${escapeHtml(schema.answer_status || schema.status || 'Verified')}</span></div>
+                        ${confidencePct ? `<div class="text-[11px] text-blue-200">${confidencePct}% Confidence</div>` : ''}
+                    </div>
+                </div>
+            `;
+
+            return `
+                <div class="gate-schema-card">
+                    <!-- Card Top Header -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 mb-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="border font-bold px-3 py-1 rounded-full text-xs uppercase tracking-wide shadow-2xs ${typeBadgeClass}">
+                                <i class="fas fa-tag mr-1"></i>${escapeHtml(type)}
+                            </span>
+                            ${subject ? `
+                                <span class="bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full text-xs font-semibold">
+                                    ${escapeHtml(subject)}${topic ? ` • ${escapeHtml(topic)}` : ''}
+                                </span>
+                            ` : ''}
+                        </div>
+                        <button onclick="copyCardContent(this)" title="Copy solution text" class="text-gray-400 hover:text-blue-600 text-xs flex items-center gap-1 transition p-1">
+                            <i class="fas fa-copy"></i> <span>Copy</span>
+                        </button>
+                    </div>
+
+                    <!-- Given Data & Target -->
+                    ${(givenHtml || schema.asked_for) ? `
+                        <div class="mb-3.5 bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-2">
+                            ${givenHtml ? `
+                                <div>
+                                    <div class="font-bold text-slate-700 uppercase tracking-wide mb-1 flex items-center gap-1.5">
+                                        <i class="fas fa-clipboard-check text-blue-600"></i> Given Information
+                                    </div>
+                                    <div class="text-slate-800 leading-relaxed">${givenHtml}</div>
+                                </div>
+                            ` : ''}
+                            ${schema.asked_for ? `
+                                <div class="pt-1.5 border-t border-slate-200">
+                                    <span class="font-bold text-slate-700 uppercase tracking-wider">Asked For: </span>
+                                    <span class="text-blue-700 font-semibold">${marked.parseInline(schema.asked_for)}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+                    ` : ''}
+
+                    <!-- Core Formula / Principle / Strategy (Detailed Schema) -->
+                    ${(schema.required_concepts || schema.solution_strategy || schema.core_formula_or_principle) ? `
+                        <div class="mb-3.5 bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 text-xs space-y-1.5">
+                            <div class="font-bold text-indigo-900 uppercase tracking-wide flex items-center gap-1.5">
+                                <i class="fas fa-square-root-variable text-indigo-600"></i> Principles & Strategy
+                            </div>
+                            ${schema.solution_strategy ? `<div class="text-indigo-950 font-medium">${marked.parseInline(schema.solution_strategy)}</div>` : ''}
+                            ${schema.core_formula_or_principle ? `<div class="text-indigo-950 font-mono">${marked.parse(schema.core_formula_or_principle)}</div>` : ''}
+                            ${Array.isArray(schema.required_concepts) && schema.required_concepts.length > 0 ? `
+                                <div class="flex flex-wrap gap-1.5 pt-1">
+                                    ${schema.required_concepts.map(c => `<span class="bg-white/80 border border-indigo-200 text-indigo-800 px-2 py-0.5 rounded text-[11px]">${marked.parseInline(c)}</span>`).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    ` : ''}
+
+                    <!-- Solution Steps -->
+                    ${stepsHtml}
+
+                    <!-- Detailed Solution text if provided -->
+                    ${schema.detailed_solution ? `
+                        <div class="mb-3.5 bg-white border border-gray-200 rounded-xl p-3 text-xs text-gray-800 leading-relaxed markdown-body">
+                            ${marked.parse(schema.detailed_solution)}
+                        </div>
+                    ` : ''}
+
+                    <!-- Why Non-Selected Options Are Wrong -->
+                    ${wrongOptionsHtml}
+
+                    <!-- Common Mistakes -->
+                    ${mistakesHtml}
+
+                    <!-- Verification Checklist -->
+                    ${verificationHtml}
+
+                    <!-- Final Answer Banner -->
+                    ${finalBannerHtml}
+                </div>
+            `;
+        }
+
+        // 6b. Render Official GATE Scorecard & Evaluation Dashboard
+        function renderScorecard(schema) {
+            const totalScore = schema.total_score ?? 0;
+            const maxMarks = schema.maximum_marks ?? 100;
+            const accuracy = schema.accuracy_percentage ?? 0;
+            const status = schema.estimated_gate_status || 'Evaluated';
+
+            let questionsTableHtml = '';
+            if (Array.isArray(schema.questions) && schema.questions.length > 0) {
+                questionsTableHtml = `
+                    <div class="overflow-x-auto mb-4">
+                        <table class="w-full text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700 uppercase tracking-wider text-[10px]">
+                                    <th class="p-2 border border-slate-200 text-center">Q#</th>
+                                    <th class="p-2 border border-slate-200 text-center">Type</th>
+                                    <th class="p-2 border border-slate-200 text-center">Allotted</th>
+                                    <th class="p-2 border border-slate-200 text-center">Official Key</th>
+                                    <th class="p-2 border border-slate-200 text-center">Your Answer</th>
+                                    <th class="p-2 border border-slate-200 text-center">Marks</th>
+                                    <th class="p-2 border border-slate-200 text-left">Audit / Flaw</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${schema.questions.map(q => {
+                                    const isCorrect = (q.result || '').toUpperCase() === 'CORRECT';
+                                    const isIncorrect = (q.result || '').toUpperCase() === 'INCORRECT';
+                                    const badgeClass = isCorrect
+                                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                        : (isIncorrect ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-gray-100 text-gray-700 border-gray-300');
+
+                                    return `
+                                        <tr class="hover:bg-slate-50 border-b border-slate-200">
+                                            <td class="p-2 border border-slate-200 text-center font-bold">${q.q_no}</td>
+                                            <td class="p-2 border border-slate-200 text-center font-semibold text-[10px] uppercase">${escapeHtml(q.type || 'MCQ')}</td>
+                                            <td class="p-2 border border-slate-200 text-center text-gray-500 font-mono">${q.marks_allotted || 1}M</td>
+                                            <td class="p-2 border border-slate-200 text-center font-bold text-blue-700">${escapeHtml(String(q.official_key ?? ''))}</td>
+                                            <td class="p-2 border border-slate-200 text-center font-bold text-gray-800">${escapeHtml(String(q.candidate_response ?? 'Unattempted'))}</td>
+                                            <td class="p-2 border border-slate-200 text-center">
+                                                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${badgeClass}">
+                                                    ${isCorrect ? '+ ' : ''}${q.marks_awarded ?? 0}
+                                                </span>
+                                            </td>
+                                            <td class="p-2 border border-slate-200 text-left text-slate-700 text-[11px] leading-relaxed">
+                                                ${marked.parseInline(q.brief_reason || q.explanation || '')}
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            let breakdownHtml = '';
+            if (schema.section_breakdown) {
+                const b = schema.section_breakdown;
+                breakdownHtml = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-gray-100 text-xs">
+                        ${Array.isArray(b.strengths) && b.strengths.length > 0 ? `
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                                <div class="font-bold text-emerald-900 uppercase tracking-wider text-[11px] mb-1 flex items-center gap-1.5">
+                                    <i class="fas fa-circle-check text-emerald-600"></i> Strong Subject Areas
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${b.strengths.map(s => `<span class="bg-white border border-emerald-300 text-emerald-800 px-2 py-0.5 rounded text-[10px] font-medium">${escapeHtml(s)}</span>`).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                        ${Array.isArray(b.weaknesses) && b.weaknesses.length > 0 ? `
+                            <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+                                <div class="font-bold text-rose-900 uppercase tracking-wider text-[11px] mb-1 flex items-center gap-1.5">
+                                    <i class="fas fa-triangle-exclamation text-rose-600"></i> Recommended Revision Areas
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${b.weaknesses.map(w => `<span class="bg-white border border-rose-300 text-rose-800 px-2 py-0.5 rounded text-[10px] font-medium">${escapeHtml(w)}</span>`).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                    ${b.recommendations ? `
+                        <div class="mt-3 bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs text-blue-950">
+                            <span class="font-bold uppercase tracking-wide text-[10px] text-blue-700 block mb-0.5"><i class="fas fa-lightbulb text-amber-500 mr-1"></i> Personalized Recommendations</span>
+                            ${marked.parseInline(b.recommendations)}
+                        </div>
+                    ` : ''}
+                `;
+            }
+
+            return `
+                <div class="gate-scorecard">
+                    <!-- Top Bar -->
+                    <div class="flex flex-wrap items-center justify-between border-b border-gray-100 pb-3 mb-4 gap-2">
+                        <div>
+                            <div class="text-[11px] uppercase tracking-wider text-blue-700 font-bold flex items-center gap-1.5">
+                                <i class="fas fa-award text-amber-500 text-sm"></i> Official GATE EC Exam Evaluation
+                            </div>
+                            <div class="text-sm font-bold text-gray-800">Candidate Scorecard & Diagnostic Report</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full text-xs border border-emerald-300">
+                                ${escapeHtml(status)}
+                            </span>
+                            <button onclick="window.print()" class="text-gray-400 hover:text-blue-600 text-xs p-1" title="Print Scorecard">
+                                <i class="fas fa-print"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPIs -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-center">
+                            <div class="text-[10px] uppercase font-bold text-blue-600 tracking-wider">Total Score</div>
+                            <div class="text-2xl font-black text-blue-900 mt-0.5">${totalScore} <span class="text-xs font-normal text-blue-700">/ ${maxMarks}</span></div>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+                            <div class="text-[10px] uppercase font-bold text-emerald-600 tracking-wider">Accuracy</div>
+                            <div class="text-2xl font-black text-emerald-900 mt-0.5">${accuracy}%</div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                            <div class="text-[10px] uppercase font-bold text-slate-600 tracking-wider">Correct / Incorrect</div>
+                            <div class="text-lg font-bold text-slate-900 mt-1">
+                                <span class="text-emerald-600">${schema.correct ?? 0} ✓</span> / <span class="text-rose-600">${schema.incorrect ?? 0} ✗</span>
+                            </div>
+                        </div>
+                        <div class="bg-purple-50 border border-purple-200 rounded-xl p-3 text-center">
+                            <div class="text-[10px] uppercase font-bold text-purple-600 tracking-wider">Attempted</div>
+                            <div class="text-lg font-bold text-purple-900 mt-1">${schema.attempted ?? 0} / ${schema.total_questions ?? 0}</div>
+                        </div>
+                    </div>
+
+                    <!-- Question Audit Table -->
+                    ${questionsTableHtml}
+
+                    <!-- Diagnostics -->
+                    ${breakdownHtml}
+                </div>
+            `;
+        }
+
+        function copyCardContent(btn) {
+            const card = btn.closest('.gate-schema-card') || btn.closest('.gate-scorecard') || btn.closest('.markdown-body');
+            if (!card) return;
+            navigator.clipboard.writeText(card.innerText).then(() => {
+                const icon = btn.querySelector('i');
+                const span = btn.querySelector('span');
+                if (icon) icon.className = "fas fa-check text-emerald-600";
+                if (span) span.textContent = "Copied!";
+                setTimeout(() => {
+                    if (icon) icon.className = "fas fa-copy";
+                    if (span) span.textContent = "Copy";
+                }, 2000);
+            });
+        }
+
+        // 7. Add Message to UI
+        function addMessage(text, sender, id = null, fileAttachment = null, schema = null) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const msg = document.createElement('div');
+            if (id) msg.id = id;
+
+            const baseClass = "max-w-[92%] md:max-w-[85%] p-4 rounded-2xl shadow-sm mb-2 ";
+
+            if (sender === 'user') {
+                msg.className = baseClass + "bg-blue-600 text-white rounded-br-none";
+                let contentHtml = "";
+
+                if (fileAttachment) {
+                    if (fileAttachment.previewUrl) {
+                        contentHtml += `
+                            <div class="mb-2.5">
+                                <img src="${fileAttachment.previewUrl}" alt="${escapeHtml(fileAttachment.name)}" class="max-h-48 max-w-xs rounded-lg border border-blue-400 shadow-sm object-contain bg-black/20" />
+                                <span class="text-[11px] text-blue-200 block mt-1"><i class="fas fa-image mr-1"></i>${escapeHtml(fileAttachment.name)}</span>
+                            </div>
+                        `;
+                    } else {
+                        contentHtml += `
+                            <div class="inline-flex items-center gap-1.5 bg-blue-700 text-blue-100 text-xs px-2.5 py-1 rounded-md mb-2 shadow-xs">
+                                <i class="fas fa-file-pdf text-red-300"></i>
+                                <span class="font-medium">${escapeHtml(fileAttachment.name)}</span>
+                            </div><br/>
+                        `;
+                    }
+                }
+
+                contentHtml += `<div class="whitespace-pre-line text-sm">${escapeHtml(text)}</div>`;
+                msg.innerHTML = contentHtml;
+            } else if (sender === 'system') {
+                msg.className = "text-[11px] bg-gray-200 text-gray-600 px-3.5 py-1 rounded-full tracking-tight mx-auto my-2 shadow-xs";
+                msg.innerHTML = text;
+            } else {
+                // AI Response
+                msg.className = baseClass + "bg-white text-gray-800 border border-gray-100 rounded-bl-none shadow-md";
+
+                if (schema && schema.evaluation_type === 'SCORECARD') {
+                    // Render Official GATE Scorecard
+                    msg.innerHTML = renderScorecard(schema);
+                } else if (schema && schema.question_type) {
+                    // Render Structured Card
+                    msg.innerHTML = renderReliabilityCard(schema);
+                } else {
+                    // Render Standard Markdown + KaTeX (for simple questions & conversational follow-ups)
+                    const isRendered = typeof marked !== 'undefined';
+                    msg.innerHTML = `
+                        <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider mb-2 flex items-center justify-between border-b border-gray-100 pb-1.5">
+                            <span><i class="fas fa-robot mr-1.5"></i> GATE EC Solver (${currentMode.toUpperCase()})</span>
+                            <button onclick="copyCardContent(this)" title="Copy" class="text-gray-400 hover:text-blue-600 text-xs flex items-center gap-1 transition">
+                                <i class="fas fa-copy"></i> <span>Copy</span>
+                            </button>
+                        </div>
+                        <div class="markdown-body text-sm leading-relaxed text-gray-800">
+                            ${isRendered ? marked.parse(text) : text}
+                        </div>
+                    `;
+                }
+
+                // Render KaTeX math equations
+                triggerKaTeX(msg);
+            }
+
+            wrapper.appendChild(msg);
+            chatWindow.appendChild(wrapper);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        function escapeHtml(string) {
+            return String(string).replace(/[&<>"']/g, function (s) {
+                return ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                })[s];
+            });
+        }
+
+        // 8. Main Send Handler
+        async function handleSend() {
+            if (isReadingFile) {
+                alert("Please wait, reading your attached document...");
+                return;
+            }
+
+            const text = userInput.value.trim();
+            const fileToSend = activeSessionFile;
+
+            // Must have either text or an active session file
+            if (!text && !fileToSend) return;
+
+            // Clear input box
+            userInput.value = '';
+
+            // Display user message in chat
+            const userMsgText = text || `Solve question from ${fileToSend ? fileToSend.name : 'attached document'}`;
+            addMessage(userMsgText, 'user', null, fileToSend);
+
+            // Display dynamic, user-friendly loading bubble based on selected mode
+            const loadingId = "load-" + Date.now();
+            const loadingWrapper = document.createElement('div');
+            loadingWrapper.className = "flex justify-start";
+            loadingWrapper.innerHTML = `
+                <div id="${loadingId}" class="max-w-[85%] p-4 rounded-2xl bg-white text-gray-600 border border-gray-100 shadow-sm text-sm flex items-center gap-2.5">
+                    <i class="fas fa-circle-notch fa-spin text-blue-600 text-base"></i>
+                    <span>${getLoadingText(currentMode, Boolean(fileToSend))}</span>
+                </div>
+            `;
+            chatWindow.appendChild(loadingWrapper);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            try {
+                // Call local backend
+                const response = await fetch('http://localhost:3000/solve', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        prompt: text,
+                        mode: currentMode,
+                        history: conversationHistory,
+                        file: fileToSend ? {
+                            name: fileToSend.name,
+                            mimeType: fileToSend.mimeType,
+                            data: fileToSend.data
+                        } : null
+                    })
+                });
+
+                const data = await response.json().catch(() => null);
+
+                if (!response.ok) {
+                    throw new Error(data?.answer || `Server returned status ${response.status}`);
+                }
+
+                // Remove loading bubble
+                const loadingBubble = document.getElementById(loadingId);
+                if (loadingBubble) {
+                    const parent = loadingBubble.parentElement;
+                    parent.remove();
+                }
+
+                // Display AI answer with KaTeX and Schema Card (if available)
+                addMessage(data.answer, 'ai', null, null, data.schema);
+
+                // Token optimization: Compact model history so future turns don't resend heavy JSON payloads
+                const userHistoryText = text || 'Solve attached question';
+                let modelHistoryText = data.answer;
+                if (data.schema) {
+                    const s = data.schema;
+                    const fa = s.final_answer ? JSON.stringify(s.final_answer) : (s.selected_option || s.numerical_answer || '');
+                    modelHistoryText = `[${s.question_type || 'GATE Problem'}] Answer: ${fa}. Subject: ${s.subject || ''}. Topic: ${s.topic_primary || ''}`;
+                }
+
+                conversationHistory.push({
+                    role: 'user',
+                    parts: [{ text: `[Mode: ${currentMode}] ${userHistoryText}` }]
+                });
+                conversationHistory.push({
+                    role: 'model',
+                    parts: [{ text: modelHistoryText }]
+                });
+
+                // Keep only the most recent 16 turns to avoid high token consumption over long sessions
+                if (conversationHistory.length > 16) {
+                    conversationHistory = conversationHistory.slice(-16);
+                }
+
+            } catch (error) {
+                console.error("Connection Error:", error);
+                const loadingBubble = document.getElementById(loadingId);
+                if (loadingBubble) {
+                    loadingBubble.className = "max-w-[85%] p-4 rounded-2xl bg-red-50 text-red-700 border border-red-200 shadow-sm text-sm";
+                    loadingBubble.innerHTML = `<span class='font-bold'><i class='fas fa-triangle-exclamation mr-1'></i> Error:</span> ${error.message || "Could not connect to the solver backend. Make sure 'node server.js' is running."}`;
+                }
+            }
+        }
+
+        // 9. Event Listeners
+        sendBtn.addEventListener('click', handleSend);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleSend();
+            }
+        });
+    </script>
+</body>
+
+</html>
