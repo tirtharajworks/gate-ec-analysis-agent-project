@@ -389,14 +389,18 @@
 
             // Solution Steps (Detailed Schema)
             let stepsHtml = "";
-            if (Array.isArray(schema.solution_steps) && schema.solution_steps.length > 0) {
+            const stepsList = Array.isArray(schema.solution_steps) && schema.solution_steps.length > 0
+                ? schema.solution_steps
+                : (Array.isArray(schema.steps) && schema.steps.length > 0 ? schema.steps : null);
+
+            if (stepsList) {
                 stepsHtml = `
                     <div class="mb-3.5">
                         <div class="text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
                             <i class="fas fa-list-ol text-blue-600"></i> Step-by-Step Solution
                         </div>
                         <div class="space-y-2">
-                            ${schema.solution_steps.map((step, idx) => `
+                            ${stepsList.map((step, idx) => `
                                 <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-xs flex gap-2.5">
                                     <span class="bg-blue-600 text-white font-bold rounded-full w-5 h-5 flex items-center justify-center text-[10px] shrink-0 mt-0.5">${idx + 1}</span>
                                     <div class="text-slate-800 leading-relaxed">${marked.parseInline(step)}</div>
@@ -539,7 +543,7 @@
                         ${answerText ? `<div class="text-xs text-blue-100 mt-1">${answerText}</div>` : ''}
                     </div>
                     <div class="text-xs text-right text-blue-200 font-medium">
-                        <div>Status: <span class="text-emerald-300 font-bold capitalize">${escapeHtml(schema.answer_status || schema.status || 'Verified')}</span></div>
+                        <div>Status: <span class="text-emerald-300 font-bold capitalize">${escapeHtml(schema.answer_status || schema.verification_status || schema.status || 'Verified')}</span></div>
                         ${confidencePct ? `<div class="text-[11px] text-blue-200">${confidencePct}% Confidence</div>` : ''}
                     </div>
                 </div>
