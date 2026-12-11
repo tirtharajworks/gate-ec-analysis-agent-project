@@ -142,33 +142,29 @@ Here is the complete, detailed overview of all the features currently implemente
 * **New Chat / Reset:** Instantly clears session memory and active documents to start a fresh topic.
 * **Live Server Logging:** The terminal running `node server.js` displays real-time logs of the incoming mode, attached filename, MIME type, and payload size.
 
-######################################################################################
-Here is the top-to-bottom breakdown of all code blocks and modules in server.js (lines 1–285):
+11Dec2026
 
-1. Imports & Environment Setup (L1–L4)
-Loads express, @google/generative-ai (GoogleGenerativeAI), cors, and dotenv (require('dotenv').config()) to read GEMINI_API_KEY from .env.
-2. Express App, CORS & Payload Middleware (L6–L11)
-Creates app = express(), enables cross-origin requests via cors(), and configures express.json and express.urlencoded with a 50mb limit so base64-encoded PDFs and circuit images can be posted.
-3. Gemini Client Initialization (L13–L14)
-Instantiates genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY).
-4. System Instruction Module: BASE_IDEAL_STUDENT_PROMPT (L16–L173)
-
-Defines the core solver persona, solving rules, and output schemas:
-
-Role & Scope (L16–L29): Sets the GATE EC "Ideal Student" persona and instructs it to solve only the requested question when given a full paper.
-INPUT (L31–L38): Lists expected input types (PDF pages, text, MCQ/MSQ/NAT, options, diagrams/waveforms, mode requests).
-SOLVING RULES (L40–L59): Covers parameter extraction, DC/AC & second-order dependency tracing, treating every question as a potential MSQ until all four options (A–D) are independently evaluated, NAT/MCQ/MSQ rules, and needs_review fallback.
-IDEAL STUDENT RULES (L61–L68): Prohibits guessing, skipping, or careless errors.
-VERIFICATION RULES (L70–L81): Defines direct answers for settled facts vs. independent multi-method/unit/limiting-case checks (internally_verified, probable_answer_requires_verification, needs_review).
-EXPLANATION RULES (L84–L96): Default concise behavior vs. the 10-point detailed breakdown.
-OUTPUT RULES & JSON Schemas (L98–L172): Enforces LaTeX formatting ($...$ / $$...$$), adaptive direct Markdown for simple facts/follow-ups, and embeds both FULL JSON SCHEMA (Detailed mode) and CONCISE JSON SCHEMA (Concise mode).
-5. Response Schema Parser: extractSchema(text) (L175–L193)
-Extracts JSON from either fenced ```json blocks or raw JSON containing "question_type", with a fallback that escapes unescaped LaTeX backslashes before calling JSON.parse; returns null for plain text/Markdown responses.
-6. Main Solver Endpoint: POST /solve (L195–L280)
-Request & File Validation (L197–L211): Reads { prompt, mode, history, file }, validates base64 file data, normalizes MIME types (.pdf, .png, .jpg/.jpeg), and logs request details.
-Mode Instruction Assembly (L213–L223): Builds modeInstruction for detailed, concise, or options and appends it to BASE_IDEAL_STUDENT_PROMPT.
-Model & Chat Session Setup (L225–L233): Initializes gemini-3.5-flash with finalSystemInstruction and starts a multi-turn chat using history.
-Multimodal Parts Builder (L235–L257): Attaches inlineData if a file is present and builds userText (including the zero-prompt directive when a document is uploaded without text).
-Inference, Parsing & Error Handling (L259–L279): Calls chat.sendMessage(parts), runs extractSchema(text), responds with { answer, schema, mode }, and handles 404 / 500 errors.
-7. Server Startup Listener (L282–L285)
-Binds Express to port 3000 (app.listen(3000, ...)).
+Implemented features of this present system as of now:
+* Express `POST /solve` backend (`gemini-3.5-flash`)
+* 50 MB payload support for PDFs and images
+* `knowledge_base/` startup Knowledge Cache (PDF, TXT, MD, CSV, JSON)
+* Hybrid Vector Store & Semantic Search RAG (`gemini-embedding-001` + GATE EC concept-expanded TF-IDF)
+* Active Document PDF text extraction for RAG matching
+* `REFERENCE_DATA` prompt injection with source citation rules
+* "Ideal Student" GATE EC system instruction
+* Second-order & DC/AC circuit dependency tracing rules
+* Independent A–D option verification & dynamic MCQ/MSQ/NAT classification
+* Detailed Answer & Concise Answer JSON schemas
+* Adaptive Markdown responses for simple lookups and follow-ups
+* `Concise Answer`, `Detailed Analysis`, and `Only Option(s)` active modes
+* `Exhaustive Analysis` and `Score/Rank Paper` placeholder UI buttons (disabled)
+* PDF and image file upload (file picker & drag-and-drop)
+* Persistent Active Document session memory
+* Zero-prompt file submission
+* Multi-turn conversational memory with history compaction
+* Structured GATE Exam Card UI
+* KaTeX LaTeX math & Markdown rendering
+* Mode-specific loading indicators
+* 1-click Copy Solution
+* 1-click Print / Export PDF
+* New Chat session reset
