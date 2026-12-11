@@ -1,0 +1,31 @@
+﻿timestamp,object,message
+2026-12-11T05:37:46.345Z,gate-ec-analysis-agent-project,
+2026-12-11T05:37:46.345Z,gate-ec-analysis-agent-project,"added 69 packages, and audited 70 packages in 2s"
+2026-12-11T05:37:46.345Z,gate-ec-analysis-agent-project,
+2026-12-11T05:37:46.345Z,gate-ec-analysis-agent-project,32 packages are looking for funding
+2026-12-11T05:37:46.345Z,gate-ec-analysis-agent-project,run `npm fund` for details
+2026-12-11T05:37:46.347Z,gate-ec-analysis-agent-project,
+2026-12-11T05:37:46.347Z,gate-ec-analysis-agent-project,found 0 vulnerabilities
+2026-12-11T05:37:46.349Z,gate-ec-analysis-agent-project,npm notice
+2026-12-11T05:37:46.349Z,gate-ec-analysis-agent-project,npm notice New major version of npm available! 10.9.9 -> 12.2.3
+2026-12-11T05:37:46.349Z,gate-ec-analysis-agent-project,npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+2026-12-11T05:37:46.349Z,gate-ec-analysis-agent-project,npm notice To update run: npm install -g npm@12.2.3
+2026-12-11T05:37:46.349Z,gate-ec-analysis-agent-project,npm notice
+2026-12-11T05:53:15.062Z,naughty_curie,◇ injected env (0) from .env
+2026-12-11T05:53:15.073Z,naughty_curie,Server is live at http://localhost:3000
+2026-12-11T05:53:15.073Z,naughty_curie,Using model: gemini-3.5-flash (Ideal Student Prompt Active)
+2026-12-11T06:02:02.558Z,naughty_curie,"[POST /solve] Mode: concise, File attached: None"
+2026-12-11T06:02:03.357Z,naughty_curie,GATE Solver Error: GoogleGenerativeAIFetchError: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent: [503 Service Unavailable] This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+2026-12-11T06:02:03.357Z,naughty_curie,    at handleResponseNotOk (/app/node_modules/@google/generative-ai/dist/index.js:434:11)
+2026-12-11T06:02:03.357Z,naughty_curie,    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+2026-12-11T06:02:03.357Z,naughty_curie,    at async makeRequest (/app/node_modules/@google/generative-ai/dist/index.js:403:9)
+2026-12-11T06:02:03.357Z,naughty_curie,    at async generateContent (/app/node_modules/@google/generative-ai/dist/index.js:867:22)
+2026-12-11T06:02:03.357Z,naughty_curie,    at async ChatSession.sendMessage (/app/node_modules/@google/generative-ai/dist/index.js:1210:9)
+2026-12-11T06:02:03.357Z,naughty_curie,    at async /app/server.js:259:24 {
+2026-12-11T06:02:03.357Z,naughty_curie,"  status: 503,"
+2026-12-11T06:02:03.357Z,naughty_curie,"  statusText: 'Service Unavailable',"
+2026-12-11T06:02:03.357Z,naughty_curie,  errorDetails: undefined
+2026-12-11T06:02:03.357Z,naughty_curie,}
+2026-12-11T06:05:43.386Z,naughty_curie,"[POST /solve] Mode: concise, File attached: None"
+2026-12-11T06:08:30.989Z,naughty_curie,"[POST /solve] Mode: detailed, File attached: None"
+2026-12-11T06:18:41.974Z,naughty_curie,"[POST /solve] Mode: detailed, File attached: ""Schema_minimised-EC-2026-MSQ26B,D-Correct.pdf"" (application/pdf, ~1834 KB)"
