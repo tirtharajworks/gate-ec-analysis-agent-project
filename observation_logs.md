@@ -142,4 +142,29 @@ Here is the complete, detailed overview of all the features currently implemente
 * **New Chat / Reset:** Instantly clears session memory and active documents to start a fresh topic.
 * **Live Server Logging:** The terminal running `node server.js` displays real-time logs of the incoming mode, attached filename, MIME type, and payload size.
 
+11Dec2026
 
+Implemented features of this present system as of now:
+* Express `POST /solve` backend (`gemini-3.5-flash`)
+* 50 MB payload support for PDFs and images
+* `knowledge_base/` startup Knowledge Cache (PDF, TXT, MD, CSV, JSON)
+* Hybrid Vector Store & Semantic Search RAG (`gemini-embedding-001` + GATE EC concept-expanded TF-IDF)
+* Active Document PDF text extraction for RAG matching
+* `REFERENCE_DATA` prompt injection with source citation rules
+* "Ideal Student" GATE EC system instruction
+* Second-order & DC/AC circuit dependency tracing rules
+* Independent A–D option verification & dynamic MCQ/MSQ/NAT classification
+* Detailed Answer & Concise Answer JSON schemas
+* Adaptive Markdown responses for simple lookups and follow-ups
+* `Concise Answer`, `Detailed Analysis`, and `Only Option(s)` active modes
+* `Exhaustive Analysis` and `Score/Rank Paper` placeholder UI buttons (disabled)
+* PDF and image file upload (file picker & drag-and-drop)
+* Persistent Active Document session memory
+* Zero-prompt file submission
+* Multi-turn conversational memory with history compaction
+* Structured GATE Exam Card UI
+* KaTeX LaTeX math & Markdown rendering
+* Mode-specific loading indicators
+* 1-click Copy Solution
+* 1-click Print / Export PDF
+* New Chat session reset
